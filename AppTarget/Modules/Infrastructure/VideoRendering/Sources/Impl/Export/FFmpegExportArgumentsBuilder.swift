@@ -101,10 +101,11 @@ enum FFmpegExportArgumentsBuilder {
 
         let width = reframe.outputWidth
         let height = reframe.outputHeight
-        let assFilter = "ass=\(escapedSubtitleFilterPath(subtitlesPath))"
+        // Scaling rounded crop dimensions can leave a non-square pixel aspect ratio.
+        let captionFilters = "setsar=1,ass=\(escapedSubtitleFilterPath(subtitlesPath))"
 
         if reframe.sourceMatchesOutputAspect {
-            stages += ["scale=\(width):\(height)", assFilter]
+            stages += ["scale=\(width):\(height)", captionFilters]
             chains.append("\(videoLabel)\(stages.joined(separator: ","))[vout]")
         } else {
             switch reframe.mode {
@@ -113,7 +114,7 @@ enum FFmpegExportArgumentsBuilder {
                 chains.append("\(videoLabel)\(prefix)split[shortmain][shortbgsrc]")
                 chains.append("[shortbgsrc]scale=\(width):\(height):force_original_aspect_ratio=increase,crop=\(width):\(height),boxblur=luma_radius=32:luma_power=2[shortbg]")
                 chains.append("[shortmain]scale=\(width):\(height):force_original_aspect_ratio=decrease:force_divisible_by=2[shortfg]")
-                chains.append("[shortbg][shortfg]overlay=(W-w)/2:(H-h)/2,\(assFilter)[vout]")
+                chains.append("[shortbg][shortfg]overlay=(W-w)/2:(H-h)/2,\(captionFilters)[vout]")
             case .crop:
                 let cropX: String
                 if reframe.cropKeyframes.isEmpty {
@@ -122,7 +123,7 @@ enum FFmpegExportArgumentsBuilder {
                     cropX = "(iw-out_w)*(\(cropOffsetExpression(for: reframe)))"
                 }
                 stages.append("crop=w='min(iw,ih*\(width)/\(height))':h='min(ih,iw*\(height)/\(width))':x='\(cropX)':y='(ih-out_h)/2'")
-                stages += ["scale=\(width):\(height)", assFilter]
+                stages += ["scale=\(width):\(height)", captionFilters]
                 chains.append("\(videoLabel)\(stages.joined(separator: ","))[vout]")
             }
         }
