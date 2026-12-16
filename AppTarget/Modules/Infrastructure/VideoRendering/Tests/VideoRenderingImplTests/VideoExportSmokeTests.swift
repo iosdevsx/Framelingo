@@ -100,6 +100,56 @@ struct VideoExportSmokeTests {
         try FileManager.default.removeItem(at: workspace)
     }
 
+    @Test(arguments: [VideoReframeMode.blurPad, .crop])
+    func embeddedRendererExportsVerticalShort(mode: VideoReframeMode) async throws {
+        let workspace = FileManager.default.temporaryDirectory
+            .appendingPathComponent("Проверка Shorts \(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: workspace, withIntermediateDirectories: true)
+        let source = workspace.appendingPathComponent("source.mp4")
+        try await makeBlackVideo(at: source)
+
+        let settings = VideoExportSettings(quality: .smallFile, preset: .fast)
+        let script = VideoRenderingAssembly.makeSubtitleScriptGenerator().generateVerticalASS(
+            VerticalSubtitleScriptRequest(
+                segments: [SubtitleSegment(
+                    id: UUID(), index: 1, startMs: 0, endMs: 1_000,
+                    originalText: "Субтитры", translatedText: ""
+                )],
+                style: settings,
+                configuration: .init(topSafeAreaFraction: 0.1, bottomSafeAreaFraction: 0.2),
+                hookText: "Заголовок",
+                hookFontSize: 64,
+                durationMs: 1_000
+            )
+        )
+        let subtitles = workspace.appendingPathComponent("subtitles.ass")
+        try Data(script.utf8).write(to: subtitles, options: .atomic)
+
+        let output = try await VideoRenderingAssembly.makeDefaultService().burnSubtitles(
+            videoURL: source,
+            subtitlesURL: subtitles,
+            outputURL: workspace.appendingPathComponent("Ролик.mp4"),
+            settings: settings,
+            sourceInfo: VideoSourceInfo(width: 640, height: 360, nominalFrameRate: 30),
+            clips: [ExportClipRange(sourceStartMs: 250, sourceEndMs: 1_250)],
+            verticalReframe: VerticalReframePlan(
+                mode: mode,
+                cropOffsetX: 0.5,
+                cropKeyframes: mode == .crop ? [.init(id: UUID(), timeMs: 500, offsetX: 0.8)] : [],
+                sourceWidth: 640,
+                sourceHeight: 360
+            ),
+            progressHandler: nil
+        )
+        let asset = AVURLAsset(url: output)
+        let duration = try await asset.load(.duration).seconds
+        #expect(abs(duration - 1) < 0.2)
+        let track = try #require(try await asset.loadTracks(withMediaType: .video).first)
+        let size = try await track.load(.naturalSize)
+        #expect(size == CGSize(width: 1_080, height: 1_920))
+        try FileManager.default.removeItem(at: workspace)
+    }
+
     private func makeBlackVideo(at url: URL) async throws {
         let width = 640
         let height = 360
