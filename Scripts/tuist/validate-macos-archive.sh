@@ -21,9 +21,17 @@ plist_value() {
     /usr/libexec/PlistBuddy -c "Print :$1" "$app_info"
 }
 
+# archive-release.sh bumps these settings across all product targets.
+product_setting() {
+    sed -n "s/.*\"$1\": \"\\([0-9.][0-9.]*\\)\".*/\\1/p" \
+        Tuist/ProjectDescriptionHelpers/FramelingoSettings.swift | sort -u
+}
+
 [ "$(plist_value CFBundleIdentifier)" = "com.somegreatapp.Framelingo" ] || fail "Unexpected macOS bundle identifier."
-[ "$(plist_value CFBundleShortVersionString)" = "2.0.1" ] || fail "Unexpected macOS marketing version."
-[ "$(plist_value CFBundleVersion)" = "4" ] || fail "Unexpected macOS build number."
+marketing_version=$(product_setting MARKETING_VERSION)
+build_number=$(product_setting CURRENT_PROJECT_VERSION)
+[ -n "$marketing_version" ] && [ "$(plist_value CFBundleShortVersionString)" = "$marketing_version" ] || fail "Unexpected macOS marketing version."
+[ -n "$build_number" ] && [ "$(plist_value CFBundleVersion)" = "$build_number" ] || fail "Unexpected macOS build number."
 [ "$(plist_value LSMinimumSystemVersion)" = "15.6" ] || fail "Unexpected macOS deployment target."
 
 file "$executable" | grep -q 'Mach-O 64-bit executable arm64' || fail "Archived executable is not arm64-only."

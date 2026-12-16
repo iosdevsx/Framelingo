@@ -24,7 +24,7 @@ struct ShortsVerticalArgumentsBuilderTests {
         #expect(graph.hasPrefix("[0:v]split[shortmain][shortbgsrc]"))
         #expect(graph.contains("scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur"))
         #expect(graph.contains("scale=1080:1920:force_original_aspect_ratio=decrease:force_divisible_by=2"))
-        #expect(graph.contains("overlay=(W-w)/2:(H-h)/2,ass=/tmp/subtitles.ass[vout]"))
+        #expect(graph.contains("overlay=(W-w)/2:(H-h)/2,setsar=1,ass=/tmp/subtitles.ass[vout]"))
         #expect(arguments.suffix(4) == ["-map", "[vout]", "-map", "0:a?"])
     }
 
@@ -48,6 +48,7 @@ struct ShortsVerticalArgumentsBuilderTests {
         #expect(graph(offset: -0.4).contains("x='(iw-out_w)*0.0000'"))
         #expect(graph(offset: 0.8).contains("x='(iw-out_w)*0.8000'"))
         #expect(graph(offset: 0.8).contains("crop=w='min(iw,ih*1080/1920)':h='min(ih,iw*1920/1080)'"))
+        #expect(graph(offset: 0.8).hasSuffix("scale=1080:1920,setsar=1,ass=/tmp/s.ass[vout]"))
     }
 
     @Test
@@ -88,7 +89,7 @@ struct ShortsVerticalArgumentsBuilderTests {
         )
 
         let graph = arguments[1]
-        #expect(graph == "[0:v]scale=1080:1920,ass=/tmp/s.ass[vout]")
+        #expect(graph == "[0:v]scale=1080:1920,setsar=1,ass=/tmp/s.ass[vout]")
         #expect(!graph.contains("split"))
         #expect(!graph.contains("crop"))
     }

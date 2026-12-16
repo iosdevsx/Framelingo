@@ -151,7 +151,13 @@ xcodebuild \
     -archivePath "$ARCHIVE_PATH" \
     -derivedDataPath "$DERIVED_DATA_PATH" \
     -destination 'generic/platform=macOS' \
+    ARCHS=arm64 \
     clean archive
+
+if [ "$(lipo -archs "$ARCHIVE_PATH/Products/Applications/Framelingo.app/Contents/MacOS/Framelingo")" != arm64 ]; then
+    echo "error: bundled FFmpeg libraries require an arm64-only release." >&2
+    exit 1
+fi
 
 echo "==> Exporting signed app (Developer ID)"
 xcodebuild -exportArchive \
